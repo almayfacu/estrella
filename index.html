@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cielo de Estrellas ✨</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: radial-gradient(circle at center, #0a0f1a, #1b263b, #000000);
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Arial', sans-serif;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      padding: 10px 20px;
+      color: #ffe0f0;
+      background-color: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(4px);
+      width: 100%;
+      position: fixed;
+      top: 0;
+      z-index: 10;
+      font-size: 1.1em;
+      font-weight: bold;
+      font-family: 'Comic Sans MS';
+    }
+
+    #Title {
+      flex: 1;
+      text-align: center;
+      color: #ffe0f0;
+    }
+
+    #counter {
+      font-size: 1em;
+      text-align: left;
+    }
+
+    #timer {
+      font-size: 1em;
+      text-align: right;
+    }
+
+    #stars-container {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    .star {
+      width: 40px;
+      height: 40px;
+      position: absolute;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      fill: #ffd1dc;
+      filter: drop-shadow(0 0 8px #fff3);
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+      user-select: none;
+    }
+
+    .star.active {
+      fill: #fff8b5;
+      transform: scale(1.3) rotate(20deg);
+      filter: drop-shadow(0 0 15px #fff8b5);
+    }
+
+    .bg-star {
+      position: absolute;
+      background: white;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      opacity: 0.6;
+      animation: twinkle 2s infinite alternate;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.2; }
+      100% { opacity: 0.8; }
+    }
+
+    #final-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(10, 10, 10, 0.95);
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      z-index: 10;
+      text-align: center;
+    }
+
+    #final-screen img {
+      max-width: 80%;
+      max-height: 80vh;
+      margin-bottom: 20px;
+      border-radius: 20px;
+      box-shadow: 0 0 30px #ffd1dc;
+    }
+
+    #replay-btn {
+      background-color: #ffb3c6;
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      font-size: 1.2em;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      transition: background-color 0.3s ease;
+      font-family: 'Comic Sans MS';
+    }
+
+    #replay-btn:hover {
+      background-color: #ff8fa3;
+    }
+
+    /* Adaptaciones para dispositivos móviles */
+    @media (max-width: 600px) {
+      .star {
+        width: 24px;
+        height: 24px;
+      }
+      header {
+        padding: 8px 12px;
+        font-size: 0.9em;
+      }
+      #counter,
+      #timer {
+        font-size: 0.9em;
+      }
+      #replay-btn {
+        padding: 10px 20px;
+        font-size: 1em;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div id="counter">Estrellas: 0 / 23</div>
+    <div id="Title">Tocá 23 estrellas y descubrí otra razón (Si estás en celular rota la pantalla)</div>
+    <div id="timer">00:00</div>
+  </header>
+
+  <div id="stars-container"></div>
+
+  <div id="final-screen">
+    <img src="sueño.png" alt="Imagen final de amor 💖" />
+    <button id="replay-btn">Volver a jugar</button>
+  </div>
+
+  <audio id="star-sound" src="brillo.mp3" preload="auto"></audio>
+  <audio id="win-sound" src="ganaste.mp3" preload="auto"></audio>
+
+  <script>
+    const starsToActivate = 23;
+    const container      = document.getElementById('stars-container');
+    const starSound      = document.getElementById('star-sound');
+    const winSound       = document.getElementById('win-sound');
+    const finalScreen    = document.getElementById('final-screen');
+    const replayBtn      = document.getElementById('replay-btn');
+    const counterDisplay = document.getElementById('counter');
+    const timerDisplay   = document.getElementById('timer');
+
+    let activeCount = 0;
+    let timer, startTime;
+
+    function formatTime(seconds) {
+      const min = String(Math.floor(seconds / 60)).padStart(2, '0');
+      const sec = String(seconds % 60).padStart(2, '0');
+      return `${min}:${sec}`;
+    }
+
+    function startTimer() {
+      startTime = Date.now();
+      timer = setInterval(() => {
+        const secs = Math.floor((Date.now() - startTime) / 1000);
+        timerDisplay.textContent = formatTime(secs);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timer);
+    }
+
+    function playSound(audioEl) {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      audioEl.play();
+    }
+
+    function createSvgStar(index, x, y) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.classList.add("star");
+      svg.dataset.index = index;
+
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d",
+        "M12 .587l3.668 7.429L24 9.748l-6 5.848L19.335 24 " +
+        "12 19.897 4.665 24 6 15.596 0 9.748l8.332-1.732z"
+      );
+      svg.appendChild(path);
+
+      svg.style.left = `${x}%`;
+      svg.style.top  = `${y}%`;
+
+      container.appendChild(svg);
+      return svg;
+    }
+
+    function createBackgroundStars() {
+      document.querySelectorAll('.bg-star').forEach(el => el.remove());
+      for (let i = 0; i < 100; i++) {
+        const bgStar = document.createElement('div');
+        bgStar.classList.add('bg-star');
+        bgStar.style.left = `${Math.random() * 100}%`;
+        bgStar.style.top  = `${Math.random() * 100}%`;
+        bgStar.style.animationDelay = `${Math.random() * 2}s`;
+        document.body.appendChild(bgStar);
+      }
+    }
+
+    function updateCounter() {
+      counterDisplay.textContent = `Estrellas: ${activeCount} / ${starsToActivate}`;
+    }
+
+    function checkWin() {
+      if (activeCount === starsToActivate) {
+        stopTimer();
+        setTimeout(() => {
+          finalScreen.style.display = 'flex';
+          container.style.display  = 'none';
+          playSound(winSound);
+        }, 400);
+      }
+    }
+
+    function initGame() {
+      container.innerHTML      = '';
+      container.style.display  = 'block';
+      finalScreen.style.display = 'none';
+      activeCount = 0;
+      updateCounter();
+      timerDisplay.textContent  = "00:00";
+      clearInterval(timer);
+      startTimer();
+      createBackgroundStars();
+
+      // Posiciones para "ALMA"
+      const starPositions = [
+        {x:25,y:35},{x:21,y:45},{x:19,y:55},{x:25,y:45},{x:29,y:45},{x:31,y:55},
+        {x:37,y:35},{x:37,y:45},{x:37,y:55},{x:41,y:55},
+        {x:51,y:35},{x:49,y:45},{x:47,y:55},{x:54,y:42},{x:57,y:35},{x:59,y:45},{x:61,y:55},
+        {x:73,y:35},{x:69,y:45},{x:67,y:55},{x:73,y:45},{x:77,y:45},{x:79,y:55}
+      ];
+
+      starPositions.forEach((pos, i) => {
+        const star = createSvgStar(i, pos.x, pos.y);
+        star.addEventListener('click', () => {
+          if (!star.classList.contains('active') && activeCount < starsToActivate) {
+            playSound(starSound);
+            star.classList.add('active');
+            activeCount++;
+            updateCounter();
+            checkWin();
+          }
+        });
+      });
+    }
+
+    replayBtn.addEventListener('click', initGame);
+    window.addEventListener('load', initGame);
+  </script>
+</body>
+</html>
